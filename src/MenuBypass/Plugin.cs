@@ -51,6 +51,7 @@ namespace MenuBypass
             var runner = AddComponent<MenuBypassRunner>();
             _teardown.Add(() => { if (runner != null) UnityEngine.Object.Destroy(runner); });
 
+            // Every MenuBypassPatch uses this Harmony id, so UnpatchSelf still takes them all off on a reload
             var harmony = new Harmony(PluginGuid);
             _teardown.Add(harmony.UnpatchSelf);
             _teardown.Add(MenuButton.Restore);
@@ -59,19 +60,19 @@ namespace MenuBypass
 
             // 1. The screen itself: answer TarkovApplication.ShowCharacterSelectionScreen with PvE.
             wanted++;
-            ok += TryPatch(harmony, typeof(TarkovApplication), "ShowCharacterSelectionScreen", 7,
-                prefix: nameof(ModeScreen.ShowPrefix));
+            ok += TryPatch(typeof(TarkovApplication), "ShowCharacterSelectionScreen", 7,
+                t => new ModeScreen.ShowPrefixPatch(t).Enable());
 
             // 2. Fallback: if the screen opens anyway, press PvE's button for the player.
             wanted++;
-            ok += TryPatch(harmony, typeof(CharacterSelectionScreen), "Show", 1,
-                postfix: nameof(ModeScreen.ScreenShowPostfix));
+            ok += TryPatch(typeof(CharacterSelectionScreen), "Show", 1,
+                t => new ModeScreen.ScreenShowPostfixPatch(t).Enable());
 
             // 3. The main menu's PvE Zone button. Its own Show is inlined, so hide it from MenuScreen.
             foreach (var (name, args) in new[] { ("Show", 1), ("Show", 5), ("ChangeScreenInGameStatus", 1), ("ChangeToReconnectionAvailable", 1) })
             {
                 wanted++;
-                ok += TryPatch(harmony, typeof(MenuScreen), name, args, postfix: nameof(MenuButton.MenuPostfix), owner: typeof(MenuButton));
+                ok += TryPatch(typeof(MenuScreen), name, args, t => new MenuButton.MenuPostfixPatch(t).Enable());
             }
 
             Log.LogInfo($"{PluginName} {PluginVersion} loaded: {ok}/{wanted} patches applied.");
@@ -83,10 +84,9 @@ namespace MenuBypass
             return true;
         }
 
-        private static int TryPatch(Harmony harmony, Type type, string name, int argCount,
-            string prefix = null, string postfix = null, Type owner = null)
+        /// <summary>SPT 5: each patch is a ModulePatch (MenuBypassPatch); enable creates and enables it for the target found.</summary>
+        private static int TryPatch(Type type, string name, int argCount, Action<MethodInfo> enable)
         {
-            owner ??= typeof(ModeScreen);
             try
             {
                 MethodInfo target = AccessTools.GetDeclaredMethods(type)
@@ -97,9 +97,7 @@ namespace MenuBypass
                     return 0;
                 }
 
-                harmony.Patch(target,
-                    prefix: prefix == null ? null : new HarmonyMethod(owner, prefix),
-                    postfix: postfix == null ? null : new HarmonyMethod(owner, postfix));
+                enable(target);
                 return 1;
             }
             catch (Exception e)

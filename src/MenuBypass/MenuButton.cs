@@ -56,5 +56,16 @@ namespace MenuBypass
             if (_hidden && _button != null) _button.gameObject.SetActive(true);
             _hidden = false;
         }
+
+        /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>
+        internal sealed class MenuPostfixPatch : MenuBypassTargetPatch
+        {
+            internal MenuPostfixPatch(System.Reflection.MethodBase target) : base(target)
+            {
+            }
+
+            [SPTushonka.Reflection.Patching.PatchPostfix]
+            private static void Postfix(MenuScreen __instance) => MenuPostfix(__instance);
+        }
     }
 }

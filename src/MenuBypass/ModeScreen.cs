@@ -71,5 +71,27 @@ namespace MenuBypass
                 Plugin.Logger.LogError("Could not select PvE on the mode screen: " + e);
             }
         }
+
+        /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>
+        internal sealed class ShowPrefixPatch : MenuBypassTargetPatch
+        {
+            internal ShowPrefixPatch(System.Reflection.MethodBase target) : base(target)
+            {
+            }
+
+            [SPTushonka.Reflection.Patching.PatchPrefix]
+            private static bool Prefix(CharacterSelectionDataResponse data, bool startupFlow, ref Task<CharacterSelectionResult> __result) => ShowPrefix(data, startupFlow, ref __result);
+        }
+
+        /// <summary>SPT 5: ModulePatch, one instance per target; forwards to the method that always did this.</summary>
+        internal sealed class ScreenShowPostfixPatch : MenuBypassTargetPatch
+        {
+            internal ScreenShowPostfixPatch(System.Reflection.MethodBase target) : base(target)
+            {
+            }
+
+            [SPTushonka.Reflection.Patching.PatchPostfix]
+            private static void Postfix(ScreenController controller) => ScreenShowPostfix(controller);
+        }
     }
 }
