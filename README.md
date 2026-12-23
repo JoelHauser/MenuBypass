@@ -2,7 +2,7 @@
 
 **For SPT 5.0.** SPT only has the PvE Zone, so why pick it every time?
 
-- **Skips the Select Profile and Mode screen.** The game goes straight to your PvE profile at startup. A new profile still goes to character creation.
+- **Skips the Select Profile and Mode screen.** The game goes straight to your PvE profile at startup. If the profile has no character yet, the screen is shown as normal so you can create one.
 - **Removes the PvE Zone button** from the main menu, since it only reopens that screen.
 
 If the server ever sends no usable PvE profile, the mode screen is shown as normal.

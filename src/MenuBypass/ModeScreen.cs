@@ -11,17 +11,24 @@ namespace MenuBypass
     /// The "Select profile and mode" screen. The startup flow awaits
     /// <c>TarkovApplication.ShowCharacterSelectionScreen</c>, which shows the screen and returns the
     /// player's pick. The prefix returns that pick at once: PvE with the PvE slot's profile, the
-    /// same result clicking SELECT (or CREATE on a new profile) gives.
+    /// same result clicking SELECT gives. A profile with no character yet is left to the game's own
+    /// screen: answering for it crashed the game at startup (reported on 1.0.0).
     /// </summary>
     internal static class ModeScreen
     {
-        /// <summary>The PvE slot, if the player could pick it on the screen; null otherwise.</summary>
+        /// <summary>The PvE slot, if it holds a character the player could pick on the screen; null otherwise.</summary>
         private static CharacterSelectionProfileData PveSlot(CharacterSelectionDataResponse data)
         {
             if (data == null || !data.ContainsKey(EGameMode.Pve)) return null;
             CharacterSelectionProfileData pve = data[EGameMode.Pve];
             if (pve == null || pve.IsLocked || pve.IsAvailableForPurchase) return null;
-            return pve.IsSelectable || pve.IsEmpty ? pve : null;
+            return pve.IsSelectable && !pve.IsEmpty ? pve : null;
+        }
+
+        /// <summary>The server sends the PvE slot as "empty" until the profile's character is created.</summary>
+        private static bool NeedsCharacter(CharacterSelectionDataResponse data)
+        {
+            return data != null && data.ContainsKey(EGameMode.Pve) && data[EGameMode.Pve]?.IsEmpty == true;
         }
 
         internal static bool ShowPrefix(CharacterSelectionDataResponse data, bool startupFlow,
@@ -34,7 +41,10 @@ namespace MenuBypass
                 CharacterSelectionProfileData pve = PveSlot(data);
                 if (pve == null)
                 {
-                    Plugin.Logger.LogWarning("No selectable PvE slot in the server's data; showing the mode screen.");
+                    if (NeedsCharacter(data))
+                        Plugin.Logger.LogInfo("This profile has no character yet; showing the mode screen so one can be created.");
+                    else
+                        Plugin.Logger.LogWarning("No selectable PvE slot in the server's data; showing the mode screen.");
                     return true;
                 }
 
@@ -43,7 +53,7 @@ namespace MenuBypass
                 __result = completion.Task;
 
                 Plugin.Logger.LogInfo("Skipped the mode screen: PvE"
-                    + (pve.IsEmpty ? " (new profile, to character creation)." : $" ({pve.Nickname}, level {pve.Level})."));
+                    + $" ({pve.Nickname}, level {pve.Level}).");
                 return false;
             }
             catch (Exception e)

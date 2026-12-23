@@ -25,7 +25,7 @@ namespace MenuBypass
         public const string PluginName = "Menu Bypass";
 
         /// <summary>Must match the csproj's Version.</summary>
-        public const string PluginVersion = "1.0.0";
+        public const string PluginVersion = "1.0.1";
 
         internal static ManualLogSource Logger;
         internal static ConfigEntry<bool> SkipScreen;
@@ -39,7 +39,7 @@ namespace MenuBypass
 
             SkipScreen = Config.Bind("General", "Skip the profile and mode screen", true,
                 "Go straight to your PvE profile at startup instead of showing the Select Profile and Mode screen. "
-                + "A new profile still goes to character creation.");
+                + "A profile with no character yet still gets the screen, so you can create one.");
             HideButton = Config.Bind("General", "Hide the PvE Zone button", true,
                 "Hide the PvE Zone button in the main menu, which only reopens the mode screen.");
 
