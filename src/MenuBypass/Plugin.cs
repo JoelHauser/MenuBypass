@@ -19,13 +19,18 @@ namespace MenuBypass
     /// the main menu's PvE Zone button that would open the screen again.
     /// </summary>
     [BepInPlugin(PluginGuid, PluginName, PluginVersion)]
+    // Soft: only makes SPT Leaderboard load first when it is installed, so Load can see it
+    [BepInDependency(LeaderboardGuid, BepInDependency.DependencyFlags.SoftDependency)]
     public class Plugin : BasePlugin
     {
         public const string PluginGuid = "com.mybutthasarash.menubypass";
         public const string PluginName = "Menu Bypass";
 
         /// <summary>Must match the csproj's Version.</summary>
-        public const string PluginVersion = "1.0.1";
+        public const string PluginVersion = "1.0.2";
+
+        /// <summary>SPT Leaderboard: its PvP Season profile is picked on the mode screen.</summary>
+        private const string LeaderboardGuid = "harmonyzt.SPTLeaderboard";
 
         internal static ManualLogSource Logger;
         internal static ConfigEntry<bool> SkipScreen;
@@ -42,6 +47,14 @@ namespace MenuBypass
                 + "A profile with no character yet still gets the screen, so you can create one.");
             HideButton = Config.Bind("General", "Hide the PvE Zone button", true,
                 "Hide the PvE Zone button in the main menu, which only reopens the mode screen.");
+
+            // SPT Leaderboard needs the mode screen and the button that reopens it: change nothing
+            if (IL2CPPChainloader.Instance.Plugins.ContainsKey(LeaderboardGuid))
+            {
+                Log.LogInfo($"{PluginName} {PluginVersion}: SPT Leaderboard is installed and uses the mode screen, "
+                    + "so Menu Bypass is standing down.");
+                return;
+            }
 
             EventHandler onHideChanged = (_, _) => MenuButton.Apply();
             HideButton.SettingChanged += onHideChanged;

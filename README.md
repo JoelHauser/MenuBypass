@@ -7,6 +7,8 @@
 
 If the server ever sends no usable PvE profile, the mode screen is shown as normal.
 
+**Using SPT Leaderboard?** Menu Bypass detects it and turns itself off, because you pick your PvP Season profile on that screen.
+
 ## Install
 
 Extract the zip into your SPT 5 folder. You should end up with `BepInEx/plugins/MenuBypass.dll`.
